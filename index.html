@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Fancy Calendar — Gregorian & Hijri</title>
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --accent:#7c3aed; --muted:#94a3b8; --glass: rgba(255,255,255,0.04);
+      --radius:14px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    body{background:linear-gradient(180deg,#071027 0%, #071b2d 50%, #04202a 100%);display:flex;align-items:center;justify-content:center;padding:32px;color:#e6eef8}
+
+    .calendar-wrap{width:100%;max-width:980px;background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));border-radius:var(--radius);padding:22px;box-shadow:0 12px 40px rgba(2,6,23,0.7);backdrop-filter: blur(6px);border:1px solid rgba(255,255,255,0.03)}
+
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    .title{display:flex;align-items:center;gap:14px}
+    .logo{width:58px;height:58px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#06b6d4);display:grid;place-items:center;font-weight:700;font-size:18px;color:white;box-shadow:0 8px 30px rgba(124,58,237,0.15)}
+    h1{font-size:18px;margin:0}
+    p.sub{margin:0;color:var(--muted);font-size:13px}
+
+    .controls{display:flex;gap:10px;align-items:center}
+    .btn{background:var(--glass);border:1px solid rgba(255,255,255,0.04);padding:8px 12px;border-radius:10px;color:inherit;cursor:pointer;font-weight:600}
+    .btn:hover{transform:translateY(-2px)}
+
+    .switch{display:flex;align-items:center;gap:8px;background:transparent}
+    .switch input{display:none}
+    .switch .track{width:56px;height:30px;background:rgba(255,255,255,0.06);border-radius:999px;padding:4px;display:flex;align-items:center}
+    .switch .knob{width:22px;height:22px;border-radius:50%;background:#fff;transform:translateX(0);transition:transform .22s}
+    .switch input:checked + .track .knob{transform:translateX(26px);background:var(--accent)}
+
+    .calendar{display:grid;grid-template-columns:1fr 320px;gap:20px}
+
+    .month-card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:18px;border-radius:12px;border:1px solid rgba(255,255,255,0.02)}
+    .month-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+    .month-title{font-size:20px;font-weight:700}
+    .weekdays{display:grid;grid-template-columns:repeat(7,1fr);text-transform:uppercase;font-size:12px;color:var(--muted);letter-spacing:0.06em}
+
+    .days{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:8px}
+    .day{min-height:84px;border-radius:10px;padding:8px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));display:flex;flex-direction:column;justify-content:flex-start;transition:all .15s;border:1px solid transparent}
+    .day:hover{transform:translateY(-6px);box-shadow:0 12px 30px rgba(2,6,23,0.6)}
+    .day.out{opacity:0.35}
+
+    .date-main{font-weight:800;font-size:20px}
+    .date-sub{font-size:12px;color:var(--muted);margin-top:6px}
+
+    .today{background:linear-gradient(90deg, rgba(124,58,237,0.18), rgba(6,182,212,0.08));border:1px solid rgba(124,58,237,0.25)}
+    .selected{outline:3px solid rgba(9,178,181,0.12)}
+
+    /* side panel */
+    .side{padding:18px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.015), rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.02)}
+    .legend{display:flex;gap:8px;flex-wrap:wrap}
+    .chip{background:rgba(255,255,255,0.03);padding:8px 10px;border-radius:999px;font-weight:600;font-size:13px}
+
+    .note{margin-top:14px;color:var(--muted);font-size:13px}
+
+    @media (max-width:880px){
+      .calendar{grid-template-columns:1fr;}
+      .logo{display:none}
+    }
+  </style>
+</head>
+<body>
+  <div class="calendar-wrap">
+    <header>
+      <div class="title">
+        <div class="logo">CAL</div>
+        <div>
+          <h1>Fancy Calendar</h1>
+          <p class="sub">Gregorian + Hijri (Islamic) — elegant month view</p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn" id="prev">◀</button>
+        <button class="btn" id="todayBtn">Today</button>
+        <button class="btn" id="next">▶</button>
+
+        <label class="switch" title="Toggle Hijri/Gregorian">
+          <input type="checkbox" id="modeToggle">
+          <div class="track"><div class="knob"></div></div>
+        </label>
+        <div style="font-size:13px;color:var(--muted);">Hijri mode</div>
+      </div>
+    </header>
+
+    <div class="calendar">
+      <div class="month-card">
+        <div class="month-header">
+          <div class="month-title" id="monthTitle">Month Year</div>
+          <div style="text-align:right;color:var(--muted);font-size:13px" id="subTitle">Dual dates shown</div>
+        </div>
+
+        <div class="weekdays">
+          <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+        </div>
+
+        <div class="days" id="days"></div>
+      </div>
+
+      <aside class="side">
+        <div style="display:flex;justify-content:space-between;align-items:center"><strong>Quick info</strong><div class="chip" id="todayChip">—</div></div>
+        <div class="note">Tip: toggle "Hijri mode" to make Hijri dates the primary labels. Small subtext always shows the other calendar.</div>
+        <div style="margin-top:14px"><strong>Legend</strong>
+          <div class="legend" style="margin-top:8px">
+            <div class="chip">Today</div>
+            <div class="chip">Hijri shown</div>
+            <div class="chip">Other-month days</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    // --- Hijri conversion (approximate Kuwaiti algorithm) ---
+    function gregorianToHijri(gDate){
+      var day = gDate.getDate();
+      var month = gDate.getMonth() + 1; // 1-12
+      var year = gDate.getFullYear();
+
+      var m = month, y = year;
+      if(m < 3){ y -= 1; m += 12; }
+      var a = Math.floor(y/100);
+      var b = 2 - a + Math.floor(a/4);
+      var jd = Math.floor(365.25*(y + 4716)) + Math.floor(30.6001*(m + 1)) + day + b - 1524;
+
+      // Islamic date calculation
+      var islamicDays = jd - 1948440 + 10632;
+      var n = Math.floor((islamicDays - 1) / 10631);
+      islamicDays = islamicDays - 10631 * n + 354;
+      var j = (Math.floor((10985 - islamicDays) / 5316)) * Math.floor((50 * islamicDays) / 17719) + Math.floor(islamicDays / 5670) * Math.floor((43 * islamicDays) / 15238);
+      islamicDays = islamicDays - Math.floor((30 - j) / 15) * Math.floor((17719 * j) / 50) - Math.floor(j / 16) * Math.floor((15238 * j) / 43) + 29;
+      var mHijri = Math.floor((24 * islamicDays) / 709);
+      var dHijri = islamicDays - Math.floor((709 * mHijri) / 24);
+      var yHijri = 30 * n + j - 30;
+
+      return {year: yHijri, month: mHijri, day: dHijri};
+    }
+
+    const hijriMonths = ['Muharram','Safar','Rabiʻ I','Rabiʻ II','Jumada I','Jumada II','Rajab','Shaʻban','Ramadan','Shawwal','Dhuʻl-Qiʻdah','Dhuʻl-Hijjah'];
+    const gregMonths = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+    // state
+    let view = new Date(); // current view's month (date anywhere within month)
+    let hijriMode = false;
+
+    const daysContainer = document.getElementById('days');
+    const monthTitle = document.getElementById('monthTitle');
+    const subTitle = document.getElementById('subTitle');
+    const todayChip = document.getElementById('todayChip');
+
+    document.getElementById('prev').addEventListener('click', ()=>{ changeMonth(-1); });
+    document.getElementById('next').addEventListener('click', ()=>{ changeMonth(1); });
+    document.getElementById('todayBtn').addEventListener('click', ()=>{ view = new Date(); render(); });
+    document.getElementById('modeToggle').addEventListener('change', (e)=>{ hijriMode = e.target.checked; render(); });
+
+    function changeMonth(delta){
+      view = new Date(view.getFullYear(), view.getMonth()+delta, 1);
+      render();
+    }
+
+    function startOfMonth(date){ return new Date(date.getFullYear(), date.getMonth(), 1); }
+    function daysInMonth(y,m){ return new Date(y,m+1,0).getDate(); }
+
+    function render(){
+      daysContainer.innerHTML = '';
+      const year = view.getFullYear();
+      const month = view.getMonth();
+
+      // header
+      monthTitle.textContent = (hijriMode ? 'Hijri view — ' : '') + gregMonths[month] + ' ' + year;
+
+      // build grid: determine first day of grid (Sunday start)
+      const firstDay = startOfMonth(view);
+      const startWeekday = firstDay.getDay(); // 0=Sun
+      const totalDays = daysInMonth(year,month);
+
+      // compute previous month's days to fill
+      const prevMonthLast = new Date(year, month, 0).getDate();
+
+      const today = new Date();
+
+      // create 6*7 grid
+      for(let i=0;i<42;i++){
+        const cell = document.createElement('div');
+        cell.className = 'day';
+
+        let dayNum, cellDate;
+        if(i < startWeekday){
+          // previous month
+          dayNum = prevMonthLast - (startWeekday - 1 - i);
+          const d = new Date(year, month - 1, dayNum);
+          cell.classList.add('out');
+          cellDate = d;
+        } else if(i >= startWeekday + totalDays){
+          dayNum = i - (startWeekday + totalDays) + 1;
+          const d = new Date(year, month + 1, dayNum);
+          cell.classList.add('out');
+          cellDate = d;
+        } else {
+          dayNum = i - startWeekday + 1;
+          const d = new Date(year, month, dayNum);
+          cellDate = d;
+        }
+
+        // hijri for this greg date
+        const h = gregorianToHijri(cellDate);
+
+        // primary/secondary labels depending on mode
+        const primary = document.createElement('div');
+        primary.className = 'date-main';
+        const secondary = document.createElement('div');
+        secondary.className = 'date-sub';
+
+        if(hijriMode){
+          primary.textContent = h.day;
+          secondary.textContent = `${hijriMonths[h.month-1]} ${h.year} — ${cellDate.getDate()} ${gregMonths[cellDate.getMonth()]}`;
+        } else {
+          primary.textContent = cellDate.getDate();
+          secondary.textContent = `${h.day} ${hijriMonths[h.month-1]} ${h.year}`;
+        }
+
+        // highlight today
+        if(cellDate.getFullYear() === today.getFullYear() && cellDate.getMonth() === today.getMonth() && cellDate.getDate() === today.getDate()){
+          cell.classList.add('today');
+          todayChip.textContent = `${today.getDate()} ${gregMonths[today.getMonth()]} ${today.getFullYear()}`;
+        }
+
+        cell.appendChild(primary);
+        cell.appendChild(secondary);
+
+        // click to select (visual)
+        cell.addEventListener('click', ()=>{
+          document.querySelectorAll('.day').forEach(d=>d.classList.remove('selected'));
+          cell.classList.add('selected');
+        });
+
+        daysContainer.appendChild(cell);
+      }
+
+      // update subtitle with current Hijri month if possible (approx from the 15th of month)
+      const midDate = new Date(year, month, 15);
+      const midHijri = gregorianToHijri(midDate);
+      subTitle.textContent = `Hijri: ${hijriMonths[midHijri.month-1]} ${midHijri.year}`;
+    }
+
+    // initial render
+    render();
+
+    // keyboard support
+    window.addEventListener('keydown', (e)=>{
+      if(e.key === 'ArrowLeft') changeMonth(-1);
+      if(e.key === 'ArrowRight') changeMonth(1);
+      if(e.key === 't') { view = new Date(); render(); }
+    });
+  </script>
+</body>
+</html>
